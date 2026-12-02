@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
-import java.util.List;
 
 @RestController
 @RequestMapping("/notas")
@@ -49,7 +48,7 @@ public class NotaFiscalController {
 
     @PatchMapping("/{id}/emitir")
     public ResponseEntity<NotaFiscalResponseDTO> concluirEmissao(@PathVariable Long id) {
-        return ResponseEntity.ok(notaFiscalService.concluirEmissão(id));
+        return ResponseEntity.ok(notaFiscalService.concluirEmissao(id));
     }
 
     @PatchMapping("/{id}/cancelar")

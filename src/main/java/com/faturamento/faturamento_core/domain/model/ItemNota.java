@@ -1,7 +1,6 @@
 package com.faturamento.faturamento_core.domain.model;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
@@ -36,7 +35,7 @@ public class ItemNota {
 
     }
 
-    public ItemNota(String descricao, Integer quantidade, BigDecimal valorUnitario, NotaFiscal notaFiscal, Produto produto) {
+    public ItemNota(Integer quantidade, BigDecimal valorUnitario, NotaFiscal notaFiscal, Produto produto) {
         this.quantidade = quantidade;
         this.valorUnitario = valorUnitario;
         this.notaFiscal = notaFiscal;

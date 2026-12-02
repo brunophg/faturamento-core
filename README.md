@@ -1,57 +1,111 @@
 # Faturamento-Core API
 
-Uma API RESTful corporativa para gestão de faturamento, empresas e emissão de notas fiscais. O sistema é responsável por processar vendas, gerenciar um catálogo de produtos e aplicar regras de negócio financeiras (como o cálculo automático de impostos de 23% e valores líquidos) de forma segura, garantindo a integridade dos dados no banco.
+API REST para gestão de faturamento: cadastro de empresas, catálogo de produtos e emissão de notas fiscais. O sistema aplica regras de negócio financeiras (cálculo automático de 23% de impostos simulados e valor líquido) e protege os dados: o preço de cada item vem sempre do banco, nunca do cliente.
 
 ## 🛠️ Tecnologias
 
 * **Linguagem:** Java 21
-* **Framework:** Spring Boot 3
+* **Framework:** Spring Boot 4.1
 * **Banco de Dados:** PostgreSQL
 * **ORM:** Spring Data JPA / Hibernate
-* **Segurança:** Spring Security com Autenticação via Token JWT
+* **Segurança:** Spring Security com autenticação via token JWT (validade de 2 horas)
 * **Documentação:** Swagger / Springdoc OpenAPI (v2.8.0)
-* **Gerenciamento:** Maven
-* **Qualidade:** JUnit e Mockito para testes unitários automatizados
+* **Build:** Maven (Maven Wrapper incluso)
+* **Qualidade:** JUnit 5 e Mockito para testes unitários
 
 ## ⚙️ Pré-requisitos
 
-Antes de iniciar, certifique-se de possuir em seu ambiente:
 * Java Development Kit (JDK) 21
-* Apache Maven
-* PostgreSQL rodando localmente ou via container Docker
+* PostgreSQL rodando localmente ou via container Docker, com um banco criado (por exemplo `faturamento_db`)
+
+Não é necessário instalar o Maven: use o `./mvnw` do projeto.
 
 ## 🚀 Instalação e Execução
 
 **1. Clone o repositório**
 
 ```bash
-git clone [https://github.com/seu-usuario/faturamento-core.git](https://github.com/seu-usuario/faturamento-core.git)
+git clone https://github.com/seu-usuario/faturamento-core.git
 cd faturamento-core
 ```
 
-**2. Configuração de Banco de Dados**
+**2. Configure o ambiente**
 
-Crie um banco de dados no PostgreSQL. Em seguida, atualize o arquivo `src/main/resources/application.properties` com as suas credenciais:
+Crie um arquivo `.env` na raiz do projeto (ele já está no `.gitignore`, nunca o commite):
 
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/nome_do_banco
-spring.datasource.username=seu_usuario
-spring.datasource.password=sua_senha
+```
+DB_URL=jdbc:postgresql://localhost:5432/faturamento_db
+DB_USERNAME=seu_usuario
+DB_PASSWORD=sua_senha
+JWT_SECRET=um_segredo_longo_e_aleatorio
 ```
 
-**3. Build e Execução**
+O `application.properties` carrega esse arquivo automaticamente (`spring.config.import`), então a aplicação precisa ser iniciada a partir da raiz do projeto. As tabelas são criadas pelo Hibernate na primeira execução.
+
+**3. Execute**
 
 ```bash
-mvn clean install
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
 
-## 📖 Uso e Endpoints Principais
+A API sobe em `http://localhost:8080/api`.
 
-A documentação interativa do Swagger foi configurada para contornar o bloqueio inicial do Spring Security. Com a aplicação em execução, acesse pelo navegador:
-`http://localhost:8080/api/swagger-ui/index.html`
+## 📖 Uso e Endpoints
 
-**Principais Operações:**
+A documentação interativa fica em `http://localhost:8080/api/swagger-ui/index.html`.
 
-* **Catálogo de Produtos:** Suporta criação (`POST /produtos`), atualização segura de dados (`PUT /produtos/{id}`), exclusão lógica (`DELETE /produtos/{id}`), reativação (`PATCH /produtos/{id}/reativar`) e busca rápida nativa por SKU (`GET /produtos/codigo/{codigo}`). As listagens utilizam paginação (`Pageable`) e filtram automaticamente para exibir apenas produtos ativos. As exceções lançam códigos semânticos, como HTTP 404 (Não Encontrado) e HTTP 409 (Duplicado).
-* **Emissão de Notas Fiscais:** A criação de notas exige apenas a identificação da empresa, a relação de IDs de produtos e quantidades. A API intercepta a requisição, busca o valor monetário real diretamente da tabela de Produto no banco de dados e gera o `ItemNota` como dependente em cascata, eliminando qualquer risco de manipulação de preços via front-end. O sistema valida o formato de CNPJ, previne notas duplicadas e calcula os impostos automaticamente.
+**Como autenticar no Swagger:**
+
+1. `POST /auth/register` com `{"login": "...", "senha": "..."}` para criar um usuário.
+2. `POST /auth/login` com o mesmo corpo. A resposta traz o token JWT.
+3. Clique em **Authorize** no topo da página e cole o token (sem o prefixo `Bearer`).
+
+**Endpoints:**
+
+| Recurso | Método e rota | Descrição |
+|---|---|---|
+| Auth | `POST /auth/register` | Cria um usuário (público) |
+| Auth | `POST /auth/login` | Devolve o token JWT (público) |
+| Empresas | `GET /empresas`, `GET /empresas/{id}` | Lista (paginada, só ativas) e busca por id |
+| Empresas | `POST /empresas`, `PUT /empresas/{id}` | Cria e atualiza |
+| Empresas | `DELETE /empresas/{id}` | Inativa a empresa (exclusão lógica) |
+| Produtos | `GET /produtos`, `GET /produtos/{id}`, `GET /produtos/codigo/{codigo}` | Lista (paginada, só ativos), busca por id e por código |
+| Produtos | `POST /produtos`, `PUT /produtos/{id}` | Cria e atualiza |
+| Produtos | `DELETE /produtos/{id}`, `PATCH /produtos/{id}/reativar` | Inativa e reativa |
+| Notas | `POST /notas` | Emite uma nota fiscal (nasce `PROCESSANDO`) |
+| Notas | `GET /notas/empresa/{empresaId}` | Lista as notas de uma empresa (paginada) |
+| Notas | `PATCH /notas/{id}/emitir` | Conclui a emissão (`PROCESSANDO` → `EMITIDA`) |
+| Notas | `PATCH /notas/{id}/cancelar` | Cancela a nota (`CANCELADA`) |
+
+**Emissão de notas fiscais:** a requisição informa a empresa, o número da nota e a lista de itens (id do produto e quantidade). A API:
+
+* busca a empresa e cada produto **ativos** no banco, usando o preço real do produto e ignorando qualquer valor unitário enviado pelo cliente;
+* valida o CNPJ da empresa (14 dígitos, sem máscara);
+* impede número de nota duplicado para a mesma empresa;
+* calcula 23% de impostos por item e soma o valor líquido total.
+
+**Códigos de resposta de erro** (corpo no formato `timestamp`, `status`, `error`, `message`, `path`):
+
+| Código | Quando |
+|---|---|
+| 400 | Dados inválidos ou regra de negócio violada (ex.: CNPJ inválido) |
+| 401 | Requisição sem token, ou com token inválido ou expirado |
+| 404 | Empresa, produto ou nota não encontrados |
+| 409 | Conflito: CNPJ, código de produto ou número de nota duplicados; transição de status não permitida (ex.: cancelar uma nota já cancelada) |
+
+## ✅ Testes
+
+Os testes unitários cobrem os services (`NotaFiscalService`, `ProdutoService`, `EmpresaService`, `TokenService` e `AuthService`) com Mockito, sem banco de dados:
+
+```bash
+./mvnw test -Dtest="*ServiceTest"
+```
+
+O teste `FaturamentoCoreApplicationTests` sobe a aplicação inteira e exige um PostgreSQL acessível; por isso `./mvnw test` sem filtro só passa com o banco configurado.
+
+## 🧭 Estrutura do projeto
+
+```
+api/        controllers REST e tratamento centralizado de erros
+domain/     regras de negócio: services, entidades, repositórios, DTOs, exceções e configuração de segurança
+```

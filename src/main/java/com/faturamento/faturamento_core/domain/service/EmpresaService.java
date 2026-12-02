@@ -3,19 +3,13 @@ package com.faturamento.faturamento_core.domain.service;
 import com.faturamento.faturamento_core.domain.dto.empresa.EmpresaRequestDTO;
 import com.faturamento.faturamento_core.domain.dto.empresa.EmpresaResponseDTO;
 import com.faturamento.faturamento_core.domain.exception.CnpjDuplicadoException;
-import com.faturamento.faturamento_core.domain.exception.CnpjInvalidoException;
 import com.faturamento.faturamento_core.domain.exception.EmpresaNaoEncontradaException;
 import com.faturamento.faturamento_core.domain.model.Empresa;
 import com.faturamento.faturamento_core.domain.repository.EmpresaRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Optional;
 
 @Service
 public class EmpresaService {

@@ -2,20 +2,15 @@ package com.faturamento.faturamento_core.api.controller;
 
 import com.faturamento.faturamento_core.domain.dto.empresa.EmpresaRequestDTO;
 import com.faturamento.faturamento_core.domain.dto.empresa.EmpresaResponseDTO;
-import com.faturamento.faturamento_core.domain.model.Empresa;
-import com.faturamento.faturamento_core.domain.repository.EmpresaRepository;
 import com.faturamento.faturamento_core.domain.service.EmpresaService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
-import org.apache.coyote.Response;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.util.UriComponentsBuilder;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/empresas")

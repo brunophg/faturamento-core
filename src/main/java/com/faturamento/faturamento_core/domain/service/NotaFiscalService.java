@@ -103,7 +103,7 @@ public class NotaFiscalService {
     }
 
     @Transactional
-    public NotaFiscalResponseDTO concluirEmissão(Long id) {
+    public NotaFiscalResponseDTO concluirEmissao(Long id) {
         NotaFiscal nota = notaFiscalRepository.findById(id)
                 .orElseThrow(() -> new NotaFiscalNaoEncontradaException("Nota Fiscal não encontrada com este Id: " + id));
 
