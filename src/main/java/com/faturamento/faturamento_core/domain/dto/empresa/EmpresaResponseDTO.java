@@ -6,14 +6,16 @@ public record EmpresaResponseDTO(
         Long id,
         String razaoSocial,
         String cnpj,
-        String inscriçãoEstadual
+        String inscricaoEstadual,
+        Boolean ativo
 ) {
     public static EmpresaResponseDTO fromEntity(Empresa emp) {
         return new EmpresaResponseDTO(
                 emp.getId(),
                 emp.getRazaoSocial(),
                 emp.getCnpj(),
-                emp.getInscricaoEstadual()
+                emp.getInscricaoEstadual(),
+                emp.getAtivo()
         );
     }
 }

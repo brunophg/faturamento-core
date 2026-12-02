@@ -56,7 +56,9 @@ class EmpresaServiceTest {
         Empresa empresa = empresaAtiva(1L, "12345678000199");
         Page<Empresa> paginaMock = new PageImpl<>(List.of(empresa), pageable, 1);
 
-        when(empresaRepository.findAllByAtivoTrue(pageable)).thenReturn(paginaMock);
+        when(empresaRepository.findAllBy
+
+                (pageable)).thenReturn(paginaMock);
 
         Page<EmpresaResponseDTO> resultado = empresaService.listarTodos(pageable);
 
@@ -78,6 +80,8 @@ class EmpresaServiceTest {
         assertEquals(1L, response.id());
         assertEquals("Empresa Teste LTDA", response.razaoSocial());
         assertEquals("12345678000199", response.cnpj());
+        assertEquals("123456789", response.inscricaoEstadual());
+        assertTrue(response.ativo());
     }
 
     @Test

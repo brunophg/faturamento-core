@@ -64,14 +64,12 @@ class NotaFiscalServiceTest {
     //  emitirNota: caminho feliz
 
     @Test
-    @DisplayName("Deve emitir nota com sucesso, ignorar o valor unitário do request e calcular 23% de impostos")
+    @DisplayName("Deve emitir nota com sucesso usando o preço oficial do banco e calcular 23% de impostos")
     void deveEmitirNotaComSucessoECalcularImpostos() {
         Empresa empresaMock = empresaAtiva();
         Produto produtoMock = produtoAtivo(10L, "100.00");
 
-        // Erro provocado mandando um valor unitário de 10.00 — o service deve ignorar isso
-        // e usar o preço real vindo do banco (100.00).
-        ItemNotaRequestDTO itemRequest = new ItemNotaRequestDTO(10L, 2, new BigDecimal("10.00"));
+        ItemNotaRequestDTO itemRequest = new ItemNotaRequestDTO(10L, 2);
         NotaFiscalRequestDTO request = new NotaFiscalRequestDTO(12345L, LocalDateTime.now(), 1L, List.of(itemRequest));
 
         when(empresaRepository.findByIdAndAtivoTrue(1L)).thenReturn(Optional.of(empresaMock));
@@ -97,8 +95,8 @@ class NotaFiscalServiceTest {
         Produto produtoA = produtoAtivo(10L, "100.00"); // 3x => bruto 300.00 -> líquido 231.00
         Produto produtoB = produtoAtivo(20L, "50.00");  // 1x => bruto 50.00  -> líquido 38.50
 
-        ItemNotaRequestDTO itemA = new ItemNotaRequestDTO(10L, 3, null);
-        ItemNotaRequestDTO itemB = new ItemNotaRequestDTO(20L, 1, null);
+        ItemNotaRequestDTO itemA = new ItemNotaRequestDTO(10L, 3);
+        ItemNotaRequestDTO itemB = new ItemNotaRequestDTO(20L, 1);
         NotaFiscalRequestDTO request = new NotaFiscalRequestDTO(12346L, LocalDateTime.now(), 1L, List.of(itemA, itemB));
 
         when(empresaRepository.findByIdAndAtivoTrue(1L)).thenReturn(Optional.of(empresaMock));
@@ -180,7 +178,7 @@ class NotaFiscalServiceTest {
     @DisplayName("Deve lançar ProdutoNaoEncontradoException quando um item referencia produto inexistente ou inativo")
     void deveLancarExcecaoQuandoProdutoNaoEncontrado() {
         Empresa empresaMock = empresaAtiva();
-        ItemNotaRequestDTO itemRequest = new ItemNotaRequestDTO(999L, 1, null);
+        ItemNotaRequestDTO itemRequest = new ItemNotaRequestDTO(999L, 1);
         NotaFiscalRequestDTO request = new NotaFiscalRequestDTO(12345L, LocalDateTime.now(), 1L, List.of(itemRequest));
 
         when(empresaRepository.findByIdAndAtivoTrue(1L)).thenReturn(Optional.of(empresaMock));
@@ -193,7 +191,7 @@ class NotaFiscalServiceTest {
 
 
     @Test
-    @DisplayName("concluirEmissão: deve mudar o status de PROCESSANDO para EMITIDA")
+    @DisplayName("concluirEmissao: deve mudar o status de PROCESSANDO para EMITIDA")
     void deveConcluirEmissaoQuandoStatusForProcessando() {
         NotaFiscal nota = new NotaFiscal();
         nota.setId(1L);
@@ -203,13 +201,13 @@ class NotaFiscalServiceTest {
 
         when(notaFiscalRepository.findById(1L)).thenReturn(Optional.of(nota));
 
-        NotaFiscalResponseDTO response = notaFiscalService.concluirEmissão(1L);
+        NotaFiscalResponseDTO response = notaFiscalService.concluirEmissao(1L);
 
         assertEquals(StatusNota.EMITIDA.name(), response.status());
     }
 
     @Test
-    @DisplayName("concluirEmissão: deve lançar StatusNotaInvalidoException se a nota não estiver PROCESSANDO")
+    @DisplayName("concluirEmissao: deve lançar StatusNotaInvalidoException se a nota não estiver PROCESSANDO")
     void deveLancarExcecaoAoConcluirNotaQueNaoEstaProcessando() {
         NotaFiscal nota = new NotaFiscal();
         nota.setId(1L);
@@ -217,15 +215,15 @@ class NotaFiscalServiceTest {
 
         when(notaFiscalRepository.findById(1L)).thenReturn(Optional.of(nota));
 
-        assertThrows(StatusNotaInvalidoException.class, () -> notaFiscalService.concluirEmissão(1L));
+        assertThrows(StatusNotaInvalidoException.class, () -> notaFiscalService.concluirEmissao(1L));
     }
 
     @Test
-    @DisplayName("concluirEmissão: deve lançar NotaFiscalNaoEncontradaException se o id não existir")
+    @DisplayName("concluirEmissao: deve lançar NotaFiscalNaoEncontradaException se o id não existir")
     void deveLancarExcecaoAoConcluirNotaInexistente() {
         when(notaFiscalRepository.findById(999L)).thenReturn(Optional.empty());
 
-        assertThrows(NotaFiscalNaoEncontradaException.class, () -> notaFiscalService.concluirEmissão(999L));
+        assertThrows(NotaFiscalNaoEncontradaException.class, () -> notaFiscalService.concluirEmissao(999L));
     }
 
 
@@ -257,7 +255,7 @@ class NotaFiscalServiceTest {
         assertThrows(StatusNotaInvalidoException.class, () -> notaFiscalService.cancelar(1L));
     }
 
-    @Test
+gigo    @Test
     void deveLancarExcecaoAoBuscarPorEmpresaInexistente() {
         Pageable pageable = PageRequest.of(0,10);
         long empresaId = 999;
