@@ -7,10 +7,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpInputMessage;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.sql.SQLException;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -88,5 +95,73 @@ class ResourceExceptionHandlerTest {
                 response.getBody().getMessage()
         );
         assertEquals("/auth/register", response.getBody().getPath());
+    }
+
+    @Test
+    @DisplayName("Deve retornar 400 com mensagem do primeiro erro de campo quando houver falha de validação")
+    void deveRetornarBadRequestQuandoHouverFieldError() {
+        MethodArgumentNotValidException excecao = mock(MethodArgumentNotValidException.class);
+        BindingResult bindingResult = mock(BindingResult.class);
+        FieldError fieldError = new FieldError("produto", "preco", "O preço deve ser maior que zero");
+
+        when(excecao.getBindingResult()).thenReturn(bindingResult);
+        when(bindingResult.getFieldErrors()).thenReturn(List.of(fieldError));
+
+        ResponseEntity<StandardError> response =
+                exceptionHandler.handleMethodArgumentNotValid(excecao, request);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(400, response.getBody().getStatus());
+        assertEquals("O preço deve ser maior que zero", response.getBody().getMessage());
+    }
+
+    @Test
+    @DisplayName("Deve retornar 400 com mensagem padrão quando não houver field errors nem global errors")
+    void deveRetornarBadRequestComFallbackQuandoSemErrosDetalhados() {
+        MethodArgumentNotValidException excecao = mock(MethodArgumentNotValidException.class);
+        BindingResult bindingResult = mock(BindingResult.class);
+
+        when(excecao.getBindingResult()).thenReturn(bindingResult);
+        when(bindingResult.getFieldErrors()).thenReturn(List.of());
+        when(bindingResult.getGlobalErrors()).thenReturn(List.of());
+
+        ResponseEntity<StandardError> response =
+                exceptionHandler.handleMethodArgumentNotValid(excecao, request);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals("Erro de validação nos dados enviados.", response.getBody().getMessage());
+    }
+
+    @Test
+    @DisplayName("Deve retornar 400 quando o corpo JSON da requisição não puder ser lido")
+    void deveRetornarBadRequestQuandoCorpoInvalido() {
+        HttpMessageNotReadableException excecao =
+                new HttpMessageNotReadableException("JSON inválido", mock(HttpInputMessage.class));
+
+        ResponseEntity<StandardError> response =
+                exceptionHandler.handleHttpMessageNotReadable(excecao, request);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(400, response.getBody().getStatus());
+        assertEquals("Corpo da requisição inválido", response.getBody().getError());
+    }
+
+    @Test
+    @DisplayName("Deve retornar 400 quando um parâmetro da URL tiver tipo inválido")
+    void deveRetornarBadRequestQuandoTipoDeParametroInvalido() {
+        MethodArgumentTypeMismatchException excecao = mock(MethodArgumentTypeMismatchException.class);
+        when(excecao.getName()).thenReturn("id");
+
+        ResponseEntity<StandardError> response =
+                exceptionHandler.handleMethodArgumentTypeMismatch(excecao, request);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(400, response.getBody().getStatus());
+        assertEquals("Parâmetro inválido", response.getBody().getError());
+        assertEquals("O parâmetro 'id' recebeu um valor inválido.", response.getBody().getMessage());
     }
 }
