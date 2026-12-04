@@ -255,7 +255,7 @@ class NotaFiscalServiceTest {
         assertThrows(StatusNotaInvalidoException.class, () -> notaFiscalService.cancelar(1L));
     }
 
-gigo    @Test
+    @Test
     void deveLancarExcecaoAoBuscarPorEmpresaInexistente() {
         Pageable pageable = PageRequest.of(0,10);
         long empresaId = 999;

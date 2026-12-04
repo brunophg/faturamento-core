@@ -90,6 +90,7 @@ public class NotaFiscalService {
         return NotaFiscalResponseDTO.fromEntity(notaSalva);
     }
 
+    @Transactional(readOnly = true)
     public Page<NotaFiscalResponseDTO> buscarPorEmpresa(Pageable pageable, long empresaId) {
 
         if (!empresaRepository.existsById(empresaId)) {

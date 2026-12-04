@@ -26,6 +26,7 @@ public class EmpresaService {
                 .map(EmpresaResponseDTO::fromEntity);
     }
 
+    @Transactional(readOnly = true)
     public EmpresaResponseDTO buscarPorId(long id) {
         Empresa empresa = empresaRepository.findById(id)
                 .orElseThrow(() -> new EmpresaNaoEncontradaException("Não existe uma empresa cadastrada com o Id: " + id));

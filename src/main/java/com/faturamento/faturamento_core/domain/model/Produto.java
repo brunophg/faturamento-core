@@ -6,7 +6,13 @@ import java.math.BigDecimal;
 import java.util.Objects;
 
 @Entity
-@Table(name = "tb_produto")
+@Table(name = "tb_produto",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_produto_codigo",
+                        columnNames = "codigo"
+                )
+        })
 public class Produto {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -21,7 +27,7 @@ public class Produto {
     @Column(name = "descricao")
     private String descricao;
 
-    @Column(name = "preco", nullable = false)
+    @Column(name = "preco", nullable = false, precision = 19, scale = 2)
     private BigDecimal preco;
 
 

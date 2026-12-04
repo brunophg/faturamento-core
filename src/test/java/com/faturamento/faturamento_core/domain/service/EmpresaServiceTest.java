@@ -56,9 +56,7 @@ class EmpresaServiceTest {
         Empresa empresa = empresaAtiva(1L, "12345678000199");
         Page<Empresa> paginaMock = new PageImpl<>(List.of(empresa), pageable, 1);
 
-        when(empresaRepository.findAllBy
-
-                (pageable)).thenReturn(paginaMock);
+        when(empresaRepository.findAllByAtivoTrue(pageable)).thenReturn(paginaMock);
 
         Page<EmpresaResponseDTO> resultado = empresaService.listarTodos(pageable);
 

@@ -72,17 +72,28 @@ public class ResourceExceptionHandler {
             HttpServletRequest request) {
 
         HttpStatus status = HttpStatus.CONFLICT;
+        String constraint = extractConstraintName(e);
 
-        boolean loginDuplicado = isLoginUniqueViolation(e);
+        String titulo;
+        String mensagem;
 
-        String titulo = loginDuplicado
-                ? "Login duplicado"
-                : "Violação de Integridade de Dados";
-
-        String mensagem = loginDuplicado
-                ? "Já existe um usuário cadastrado com esse login."
-                : "Não foi possível concluir a operação devido a uma "
-                + "violação de integridade dos dados.";
+        if ("uk_usuario_login".equalsIgnoreCase(constraint)) {
+            titulo = "Login duplicado";
+            mensagem = "Já existe um usuário cadastrado com esse login.";
+        } else if ("uk_empresa_cnpj".equalsIgnoreCase(constraint)) {
+            titulo = "CNPJ duplicado";
+            mensagem = "Já existe uma empresa cadastrada com este CNPJ.";
+        } else if ("uk_produto_codigo".equalsIgnoreCase(constraint)) {
+            titulo = "Código de produto duplicado";
+            mensagem = "Já existe um produto cadastrado com esse código.";
+        } else if ("uk_nota_fiscal_numero_empresa".equalsIgnoreCase(constraint)) {
+            titulo = "Nota fiscal duplicada";
+            mensagem = "Já existe uma nota fiscal com esse número para esta empresa.";
+        } else {
+            titulo = "Violação de Integridade de Dados";
+            mensagem = "Não foi possível concluir a operação devido a uma "
+                    + "violação de integridade dos dados.";
+        }
 
         StandardError err = new StandardError(
                 Instant.now(),
@@ -95,23 +106,19 @@ public class ResourceExceptionHandler {
         return ResponseEntity.status(status).body(err);
     }
 
-    private boolean isLoginUniqueViolation(Throwable exception) {
+    private String extractConstraintName(Throwable exception) {
         Throwable causa = exception;
 
         while (causa != null) {
             if (causa instanceof
                     org.hibernate.exception.ConstraintViolationException violacao) {
-
-                if ("uk_usuario_login".equalsIgnoreCase(
-                        violacao.getConstraintName())) {
-                    return true;
-                }
+                return violacao.getConstraintName();
             }
 
             causa = causa.getCause();
         }
 
-        return false;
+        return null;
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

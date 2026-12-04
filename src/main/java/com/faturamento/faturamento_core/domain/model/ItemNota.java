@@ -19,7 +19,7 @@ public class ItemNota {
     private Integer quantidade;
 
     @NotNull(message = "O valor unitário é obrigatório.")
-    @Column(name = "valor_unitario", nullable = false)
+    @Column(name = "valor_unitario", nullable = false, precision = 19, scale = 2)
     private BigDecimal valorUnitario;
 
     // Lazy Evita carregar a NotaFiscal inteira ao buscar apenas um item.

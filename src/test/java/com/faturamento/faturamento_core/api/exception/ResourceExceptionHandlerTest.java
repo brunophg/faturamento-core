@@ -164,4 +164,58 @@ class ResourceExceptionHandlerTest {
         assertEquals("Parâmetro inválido", response.getBody().getError());
         assertEquals("O parâmetro 'id' recebeu um valor inválido.", response.getBody().getMessage());
     }
+
+    @Test
+    @DisplayName("Deve retornar 409 específico quando o CNPJ da empresa violar constraint UNIQUE")
+    void deveRetornarConflitoQuandoCnpjForDuplicadoNoBanco() {
+        ConstraintViolationException violacao = new ConstraintViolationException(
+                "Unique constraint violation",
+                new SQLException("Duplicate key"),
+                "uk_empresa_cnpj"
+        );
+        DataIntegrityViolationException excecao = new DataIntegrityViolationException("Erro de integridade", violacao);
+
+        ResponseEntity<StandardError> response = exceptionHandler.handleDataIntegrityViolation(excecao, request);
+
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals("CNPJ duplicado", response.getBody().getError());
+        assertEquals("Já existe uma empresa cadastrada com este CNPJ.", response.getBody().getMessage());
+    }
+
+    @Test
+    @DisplayName("Deve retornar 409 específico quando o código do produto violar constraint UNIQUE")
+    void deveRetornarConflitoQuandoCodigoProdutoForDuplicadoNoBanco() {
+        ConstraintViolationException violacao = new ConstraintViolationException(
+                "Unique constraint violation",
+                new SQLException("Duplicate key"),
+                "uk_produto_codigo"
+        );
+        DataIntegrityViolationException excecao = new DataIntegrityViolationException("Erro de integridade", violacao);
+
+        ResponseEntity<StandardError> response = exceptionHandler.handleDataIntegrityViolation(excecao, request);
+
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals("Código de produto duplicado", response.getBody().getError());
+        assertEquals("Já existe um produto cadastrado com esse código.", response.getBody().getMessage());
+    }
+
+    @Test
+    @DisplayName("Deve retornar 409 específico quando número da nota e empresa violarem constraint UNIQUE")
+    void deveRetornarConflitoQuandoNotaFiscalForDuplicadaNoBanco() {
+        ConstraintViolationException violacao = new ConstraintViolationException(
+                "Unique constraint violation",
+                new SQLException("Duplicate key"),
+                "uk_nota_fiscal_numero_empresa"
+        );
+        DataIntegrityViolationException excecao = new DataIntegrityViolationException("Erro de integridade", violacao);
+
+        ResponseEntity<StandardError> response = exceptionHandler.handleDataIntegrityViolation(excecao, request);
+
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals("Nota fiscal duplicada", response.getBody().getError());
+        assertEquals("Já existe uma nota fiscal com esse número para esta empresa.", response.getBody().getMessage());
+    }
 }

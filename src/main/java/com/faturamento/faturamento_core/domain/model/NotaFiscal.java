@@ -3,6 +3,7 @@ package com.faturamento.faturamento_core.domain.model;
 import com.faturamento.faturamento_core.domain.enums.StatusNota;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import org.hibernate.annotations.BatchSize;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -10,7 +11,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-@Table(name = "tb_nota_fiscal")
+@Table(name = "tb_nota_fiscal",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_nota_fiscal_numero_empresa",
+                        columnNames = {"numero_nota", "empresa_id"}
+                )
+        })
 @Entity
 public class NotaFiscal {
 
@@ -27,7 +34,7 @@ public class NotaFiscal {
     private LocalDateTime dataEmissao;
 
     @NotNull(message = "O valor total da nota é obrigatório")
-    @Column(name = "valor_total", nullable = false)
+    @Column(name = "valor_total", nullable = false, precision = 19, scale = 2)
     private BigDecimal valorTotal;
 
     @Enumerated(EnumType.STRING)
@@ -40,6 +47,7 @@ public class NotaFiscal {
     private Empresa empresaEmissora;
 
     // orphanRemoval = true: se um item for removido da lista, será excluído do banco.
+    @BatchSize(size = 20)
     @OneToMany(mappedBy = "notaFiscal", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ItemNota> itens = new ArrayList<>();
 

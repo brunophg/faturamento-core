@@ -7,7 +7,13 @@
     import java.util.ArrayList;
     import java.util.List;
     import java.util.Objects;
-    @Table(name = "tb_empresa")
+    @Table(name = "tb_empresa",
+            uniqueConstraints = {
+                    @UniqueConstraint(
+                            name = "uk_empresa_cnpj",
+                            columnNames = "cnpj"
+                    )
+            })
     @Entity
     public class Empresa {
 
@@ -21,7 +27,7 @@
 
         @NotBlank(message = "O CNPJ é obrigatório")
         @Pattern(regexp = "\\d{14}", message = "O CNPJ deve conter exatamente 14 dígitos numéricos")
-        @Column(name = "cnpj", nullable = false, unique = true, length = 14)
+        @Column(name = "cnpj", nullable = false, length = 14)
         private String cnpj;
 
         @NotBlank(message = "A inscrição estadual é obrigatória")
