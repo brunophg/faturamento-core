@@ -89,6 +89,25 @@ class AuthControllerTest {
     }
 
     @Test
+    @DisplayName("Deve retornar 400 quando a senha tiver menos de 6 caracteres")
+    void deveRetornarBadRequestQuandoSenhaCurta() throws Exception {
+        String json = """
+                {
+                    "login": "admin",
+                    "senha": "123"
+                }
+                """;
+
+        mockMvc.perform(post("/auth/register")
+                        .contentType("application/json")
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("A senha deve conter no mínimo 6 caracteres"));
+
+        verify(authService, never()).cadastrar(any());
+    }
+
+    @Test
     @DisplayName("Deve retornar 409 quando login duplicado")
     void deveRetornarConflictQuandoLoginDuplicado() throws Exception{
         String json = """

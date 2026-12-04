@@ -70,4 +70,15 @@ public class EmpresaService {
         empresa.setAtivo(false);
         empresaRepository.save(empresa);
     }
+
+    @Transactional
+    public EmpresaResponseDTO reativarEmpresa(Long id) {
+        Empresa empresa = empresaRepository.findById(id)
+                .orElseThrow(() -> new EmpresaNaoEncontradaException("Empresa não encontrada com o Id: " + id));
+
+        empresa.setAtivo(true);
+        empresaRepository.save(empresa);
+
+        return EmpresaResponseDTO.fromEntity(empresa);
+    }
 }

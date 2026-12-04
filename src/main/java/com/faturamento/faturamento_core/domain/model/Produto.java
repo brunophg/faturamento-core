@@ -1,11 +1,13 @@
 package com.faturamento.faturamento_core.domain.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.BatchSize;
 
 import java.math.BigDecimal;
 import java.util.Objects;
 
 @Entity
+@BatchSize(size = 20)
 @Table(name = "tb_produto",
         uniqueConstraints = {
                 @UniqueConstraint(

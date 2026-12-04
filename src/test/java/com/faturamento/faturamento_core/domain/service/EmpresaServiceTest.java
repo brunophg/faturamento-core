@@ -206,4 +206,32 @@ class EmpresaServiceTest {
         assertThrows(EmpresaNaoEncontradaException.class, () -> empresaService.inativarEmpresa(999L));
         verify(empresaRepository, never()).save(any());
     }
+
+    //  reativarEmpresa
+
+    @Test
+    @DisplayName("reativarEmpresa: deve marcar a empresa como ativa e persistir")
+    void deveReativarEmpresaComSucesso() {
+        Empresa inativa = empresaAtiva(1L, "12345678000199");
+        inativa.setAtivo(false);
+
+        when(empresaRepository.findById(1L)).thenReturn(Optional.of(inativa));
+        when(empresaRepository.save(any(Empresa.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        EmpresaResponseDTO response = empresaService.reativarEmpresa(1L);
+
+        assertTrue(response.ativo());
+        ArgumentCaptor<Empresa> captor = ArgumentCaptor.forClass(Empresa.class);
+        verify(empresaRepository).save(captor.capture());
+        assertTrue(captor.getValue().getAtivo());
+    }
+
+    @Test
+    @DisplayName("reativarEmpresa: deve lançar EmpresaNaoEncontradaException quando o id não existe")
+    void deveLancarExcecaoAoReativarEmpresaInexistente() {
+        when(empresaRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(EmpresaNaoEncontradaException.class, () -> empresaService.reativarEmpresa(999L));
+        verify(empresaRepository, never()).save(any());
+    }
 }

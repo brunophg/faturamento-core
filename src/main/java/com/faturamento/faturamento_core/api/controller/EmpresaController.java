@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -24,7 +25,8 @@ public class EmpresaController {
     }
 
     @GetMapping
-    public ResponseEntity<Page<EmpresaResponseDTO>> listarTodas(Pageable pageable){
+    public ResponseEntity<Page<EmpresaResponseDTO>> listarTodas(
+            @PageableDefault(size = 20, page = 0, sort = "razaoSocial") Pageable pageable) {
         Page<EmpresaResponseDTO> empresas = empresaService.listarTodos(pageable);
 
         return ResponseEntity.ok().body(empresas);
@@ -57,5 +59,12 @@ public class EmpresaController {
         empresaService.inativarEmpresa(id);
 
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/reativar")
+    public ResponseEntity<EmpresaResponseDTO> reativar(@PathVariable Long id) {
+        EmpresaResponseDTO empresa = empresaService.reativarEmpresa(id);
+
+        return ResponseEntity.ok(empresa);
     }
 }

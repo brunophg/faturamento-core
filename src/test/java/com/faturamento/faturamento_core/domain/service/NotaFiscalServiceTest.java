@@ -56,6 +56,8 @@ class NotaFiscalServiceTest {
     private Produto produtoAtivo(Long id, String preco) {
         Produto produto = new Produto();
         produto.setId(id);
+        produto.setCodigo("PROD-" + id);
+        produto.setNome("Produto " + id);
         produto.setPreco(new BigDecimal(preco));
         produto.setAtivo(true);
         return produto;
@@ -85,6 +87,9 @@ class NotaFiscalServiceTest {
         // 100.00 (preço real) * 2 = 200.00 bruto; -23% de imposto = 154.00 líquido
         assertEquals(new BigDecimal("154.00"), response.valorTotal());
         assertEquals(new BigDecimal("100.00"), response.itens().get(0).valorUnitario());
+        assertEquals(10L, response.itens().get(0).produtoId());
+        assertEquals("PROD-10", response.itens().get(0).codigoProduto());
+        assertEquals("Produto 10", response.itens().get(0).nomeProduto());
         verify(notaFiscalRepository, times(1)).save(any(NotaFiscal.class));
     }
 
@@ -290,5 +295,76 @@ class NotaFiscalServiceTest {
         assertEquals(numeroNota, resultado.getContent().get(0).numeroNota());
         assertEquals(valorTotal, resultado.getContent().get(0).valorTotal());
         verify(notaFiscalRepository, times(1)).findByEmpresaEmissoraId(pageable, empresaId);
+    }
+
+    @Test
+    @DisplayName("buscarPorId: deve retornar a nota fiscal quando o id existe")
+    void deveBuscarNotaPorIdComSucesso() {
+        NotaFiscal nota = new NotaFiscal();
+        nota.setId(1L);
+        nota.setNumeroNota(500L);
+        nota.setStatus(StatusNota.EMITIDA);
+        nota.setValorTotal(new BigDecimal("770.00"));
+        nota.setEmpresaEmissora(empresaAtiva());
+
+        when(notaFiscalRepository.findById(1L)).thenReturn(Optional.of(nota));
+
+        NotaFiscalResponseDTO response = notaFiscalService.buscarPorId(1L);
+
+        assertEquals(1L, response.id());
+        assertEquals(500L, response.numeroNota());
+        assertEquals(StatusNota.EMITIDA.name(), response.status());
+    }
+
+    @Test
+    @DisplayName("buscarPorId: deve lançar NotaFiscalNaoEncontradaException quando o id não existe")
+    void deveLancarExcecaoAoBuscarNotaPorIdInexistente() {
+        when(notaFiscalRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(NotaFiscalNaoEncontradaException.class, () -> notaFiscalService.buscarPorId(999L));
+    }
+
+    @Test
+    @DisplayName("listarTodas: deve listar todas as notas paginadas quando status não for informado")
+    void deveListarTodasAsNotasSemFiltroDeStatus() {
+        Pageable pageable = PageRequest.of(0, 10);
+        NotaFiscal nota = new NotaFiscal();
+        nota.setId(1L);
+        nota.setNumeroNota(1001L);
+        nota.setStatus(StatusNota.PROCESSANDO);
+        nota.setValorTotal(new BigDecimal("154.00"));
+        nota.setEmpresaEmissora(empresaAtiva());
+
+        Page<NotaFiscal> paginaMock = new PageImpl<>(List.of(nota), pageable, 1);
+        when(notaFiscalRepository.findAll(pageable)).thenReturn(paginaMock);
+
+        Page<NotaFiscalResponseDTO> resultado = notaFiscalService.listarTodas(pageable, null);
+
+        assertEquals(1, resultado.getContent().size());
+        assertEquals(1001L, resultado.getContent().get(0).numeroNota());
+        verify(notaFiscalRepository, times(1)).findAll(pageable);
+        verify(notaFiscalRepository, never()).findByStatus(any(), any());
+    }
+
+    @Test
+    @DisplayName("listarTodas: deve filtrar notas por status quando o parâmetro status for informado")
+    void deveListarNotasFiltradasPorStatus() {
+        Pageable pageable = PageRequest.of(0, 10);
+        NotaFiscal nota = new NotaFiscal();
+        nota.setId(2L);
+        nota.setNumeroNota(1002L);
+        nota.setStatus(StatusNota.EMITIDA);
+        nota.setValorTotal(new BigDecimal("308.00"));
+        nota.setEmpresaEmissora(empresaAtiva());
+
+        Page<NotaFiscal> paginaMock = new PageImpl<>(List.of(nota), pageable, 1);
+        when(notaFiscalRepository.findByStatus(StatusNota.EMITIDA, pageable)).thenReturn(paginaMock);
+
+        Page<NotaFiscalResponseDTO> resultado = notaFiscalService.listarTodas(pageable, StatusNota.EMITIDA);
+
+        assertEquals(1, resultado.getContent().size());
+        assertEquals(StatusNota.EMITIDA.name(), resultado.getContent().get(0).status());
+        verify(notaFiscalRepository, times(1)).findByStatus(StatusNota.EMITIDA, pageable);
+        verify(notaFiscalRepository, never()).findAll(any(Pageable.class));
     }
 }

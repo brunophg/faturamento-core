@@ -2,6 +2,7 @@ package com.faturamento.faturamento_core.api.controller;
 
 import com.faturamento.faturamento_core.domain.dto.notafiscal.NotaFiscalRequestDTO;
 import com.faturamento.faturamento_core.domain.dto.notafiscal.NotaFiscalResponseDTO;
+import com.faturamento.faturamento_core.domain.enums.StatusNota;
 import com.faturamento.faturamento_core.domain.service.NotaFiscalService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
@@ -24,6 +25,19 @@ public class NotaFiscalController {
 
     public NotaFiscalController(NotaFiscalService notaFiscalService) {
         this.notaFiscalService = notaFiscalService;
+    }
+
+    @GetMapping
+    public ResponseEntity<Page<NotaFiscalResponseDTO>> listarTodas(
+            @PageableDefault(size = 20, page = 0, sort = "id") Pageable pageable,
+            @RequestParam(required = false) StatusNota status) {
+        Page<NotaFiscalResponseDTO> notas = notaFiscalService.listarTodas(pageable, status);
+        return ResponseEntity.ok(notas);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<NotaFiscalResponseDTO> buscarPorId(@PathVariable Long id) {
+        return ResponseEntity.ok(notaFiscalService.buscarPorId(id));
     }
 
     @GetMapping("/empresa/{empresaId}")

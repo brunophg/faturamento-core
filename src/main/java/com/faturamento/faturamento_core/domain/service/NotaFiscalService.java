@@ -91,6 +91,22 @@ public class NotaFiscalService {
     }
 
     @Transactional(readOnly = true)
+    public Page<NotaFiscalResponseDTO> listarTodas(Pageable pageable, StatusNota status) {
+        Page<NotaFiscal> pagina = (status != null)
+                ? notaFiscalRepository.findByStatus(status, pageable)
+                : notaFiscalRepository.findAll(pageable);
+
+        return pagina.map(NotaFiscalResponseDTO::fromEntity);
+    }
+
+    @Transactional(readOnly = true)
+    public NotaFiscalResponseDTO buscarPorId(Long id) {
+        NotaFiscal nota = notaFiscalRepository.findById(id)
+                .orElseThrow(() -> new NotaFiscalNaoEncontradaException("Nota Fiscal não encontrada com este Id: " + id));
+        return NotaFiscalResponseDTO.fromEntity(nota);
+    }
+
+    @Transactional(readOnly = true)
     public Page<NotaFiscalResponseDTO> buscarPorEmpresa(Pageable pageable, long empresaId) {
 
         if (!empresaRepository.existsById(empresaId)) {
